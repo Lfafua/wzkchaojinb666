@@ -1,5 +1,5 @@
 name: Build existing Pages site
-# Publish the current game from the configured gh-pages branch.
+# Build the published save synchronization update.
 on:
   workflow_dispatch:
   push:
