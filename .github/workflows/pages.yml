@@ -1,18 +1,35 @@
-name: Build existing Pages site
-# Build the published save synchronization update.
+name: Publish browser game
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths: ['dist/**', '.github/workflows/pages.yml']
 permissions:
-  contents: read
+  contents: write
   pages: write
+concurrency:
+  group: publish-browser-game
+  cancel-in-progress: false
 jobs:
-  request-build:
+  publish:
     runs-on: ubuntu-24.04
     steps:
-      - name: Request Pages build from main
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync static game to gh-pages
+        run: |
+          git worktree add -B gh-pages "$RUNNER_TEMP/forge-pages" origin/gh-pages
+          cp -a dist/. "$RUNNER_TEMP/forge-pages/"
+          cd "$RUNNER_TEMP/forge-pages"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish browser game from main"
+            git push origin HEAD:gh-pages
+          fi
+      - name: Request Pages build
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
