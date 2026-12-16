@@ -23,7 +23,7 @@ if(d.kind==='progress'){const p=document.createElement('progress');p.max=1;p.val
 const keys=new Map();
 function render(id,data,fn){let key=JSON.stringify(data);if(keys.get(id)===key)return;keys.set(id,key);const r=$(id);r.replaceChildren();fn(r)}
 const controls=(id,list)=>render(id,list,n=>list.forEach(d=>n.append(widget(d))));
-function dialog(d){if(help)return;render('dialogBody',d,n=>{const m=$('modal');if(!d.id){if(m.open)m.close();return}text('dialogTitle',d.title);n.className='modalContent';n.append(widget({text:d.message}));d.content.forEach(c=>n.append(widget(c)));$('dialogFoot').replaceChildren(button(d.ok==='OK'?'确定':d.ok,()=>cmd('confirm',d.id)));if(d.cancel)$('dialogFoot').prepend(button('取消',()=>cmd('dismiss',d.id)));if(!m.open)m.showModal()})}
+function dialog(d){if(help)return;render('dialogBody',d,n=>{const m=$('modal');if(!d.id){if(m.open)m.close();return}text('dialogTitle',d.title);n.className='modalContent';const message=widget({text:d.message});message.className='message';n.append(message);d.content.forEach(c=>n.append(widget(c)));$('dialogFoot').replaceChildren(button(d.ok==='OK'?'确定':d.ok,()=>cmd('confirm',d.id)));if(d.cancel)$('dialogFoot').prepend(button('取消',()=>cmd('dismiss',d.id)));if(!m.open)m.showModal()})}
 function close(){if(help){help=false;$('modal').close();keys.delete('dialogBody');if(state)dialog(state.dialog)}else if(state?.dialog.id)cmd('dismiss',state.dialog.id)}
 $('modal').oncancel=e=>{e.preventDefault();close()};$('closeDialog').onclick=close;
 $('help').onclick=()=>{help=true;text('dialogTitle','操作指南');text('dialogBody','在配件架装入入门库存整套，在工作单连接三组供电，再开机自检。轻点选取、单指拖动旋转、双指缩放或平移。点保存可在同一浏览器读档。');$('dialogFoot').replaceChildren();$('modal').showModal()};
@@ -128,3 +128,16 @@ $('start').onclick=async()=>{
   };
  }
 };
+
+ // Keep the desktop shortcuts inside the game when the workbench is open.
+ document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey||$('workshop').hidden||$('modal').open) return;
+  const key=e.key.toLowerCase();
+  const group=key==='s'?'fileTools':key==='z'?'actions':null;
+  const label=key==='s'?'保存':'撤销';
+  if(!group) return;
+  const target=Array.from($(group).querySelectorAll('button')).find(b=>b.textContent.trim()===label);
+  if(!target) return;
+  e.preventDefault();
+  if(!target.disabled) target.click();
+ });
