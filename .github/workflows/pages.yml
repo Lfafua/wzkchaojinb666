@@ -1,4 +1,5 @@
 name: Build existing Pages site
+# Publish from the configured gh-pages branch.
 on:
   workflow_dispatch:
   push:
