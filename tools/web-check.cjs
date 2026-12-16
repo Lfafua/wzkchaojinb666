@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
   page.on('requestfailed',r=>console.log(name,'request failed',r.url(),r.failure()?.errorText));
   try {
    await page.goto('https://lfafua.github.io/wzkchaojinb666/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
-   assert.equal(await page.locator('script[src="app.js?v=4"]').count(),1,'Published version must include fixes');
+   assert.equal(await page.locator('script[src="app.js?v=5"]').count(),1,'Published version must include fixes');
    await page.locator('#start').click();
    await page.locator('#workshop').waitFor({state:'visible',timeout:120000});
    console.log(name,'loaded',await page.locator('#modeName').innerText());
