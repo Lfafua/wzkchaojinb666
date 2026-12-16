@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), names=['自由装机','维修委托','维修学堂','上门装机'];
 const tips=['用入门库存组装第一台主机，也可以选购配件自由搭配。','接取工单，排查故障并通过联合压测。','观察症状、提交诊断，在装配台验证判断。','按客户预算选购硬件，完成装配并交付订单。'];
-let choice=0,mode=0,state,loading=false,help=false;
+let choice=0,mode=0,state,loading=false,help=false,forgeEngine,saveQueue=Promise.resolve();
 let listView=false;
 window.forgeMobile=matchMedia('(pointer:coarse)').matches||innerWidth<761;
 const cmd=(op,a='',b=0)=>window.forgeCommand?.(op,a,b);
@@ -27,7 +27,17 @@ function dialog(d){if(help)return;render('dialogBody',d,n=>{const m=$('modal');i
 function close(){if(help){help=false;$('modal').close();keys.delete('dialogBody');if(state)dialog(state.dialog)}else if(state?.dialog.id)cmd('dismiss',state.dialog.id)}
 $('modal').oncancel=e=>{e.preventDefault();close()};$('closeDialog').onclick=close;
 $('help').onclick=()=>{help=true;text('dialogTitle','操作指南');text('dialogBody','在配件架装入入门库存整套，在工作单连接三组供电，再开机自检。轻点选取、单指拖动旋转、双指缩放或平移。点保存可在同一浏览器读档。');$('dialogFoot').replaceChildren();$('modal').showModal()};
+function flushSaves(){
+ if(!forgeEngine?.rtenv?.forgeSync) return Promise.resolve();
+ saveQueue=saveQueue.catch(()=>{}).then(()=>forgeEngine.rtenv.forgeSync());
+ return saveQueue;
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden) flushSaves().catch(()=>{})});
+setInterval(()=>{if(state) flushSaves().catch(()=>{})},10000);
 window.forgeReceive=raw=>{const first=!state;const s=JSON.parse(raw);
+ if(s.status.includes('工作台已保存')&&state?.status!==s.status){
+  flushSaves().catch(()=>text('status','浏览器存储写入失败，请检查站点存储权限。'));
+ }
 for(const [id,k] of Object.entries({balance:'balance',count:'count',shelfName:'shelfTitle',status:'status',viewTitle:'title',selection:'selection',matches:'matches'}))text(id,s[k]);
 controls('fileTools',s.file);controls('cameraTools',s.camera);controls('actions',s.actions);controls('work',s.work.filter(v=>v.text!=='工作单'));controls('partFilter',[s.filter]);controls('pack',s.pack.id?[s.pack]:[]);
 render('marketTabs',[s.tabs,s.market],n=>s.tabs.forEach((d,i)=>{const b=widget(d);
@@ -98,7 +108,7 @@ $('start').onclick=async()=>{
   if(!window.WebAssembly||!window.DecompressionStream)throw Error('浏览器版本过旧，请更新浏览器后重试。');
   await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='engine.js';
+   script.src='engine.js?v=5';
    script.onload=resolve;
    script.onerror=()=>reject(Error('引擎脚本下载失败，请检查网络后重试。'));
    document.head.append(script);
@@ -110,7 +120,7 @@ $('start').onclick=async()=>{
   $('installedPanel').hidden=!listView;
   const args=['--main-pack','game.pck'];
   if(listView)args.push('--headless');
-  const engine=new Engine({executable:'engine',canvas:$('canvas'),canvasResizePolicy:0,locale:'zh_CN',focusCanvas:false,persistentPaths:['/userfs'],args});
+  const engine=forgeEngine=new Engine({executable:'engine',canvas:$('canvas'),canvasResizePolicy:0,locale:'zh_CN',focusCanvas:false,persistentPaths:['/userfs'],args});
   await Promise.all([engine.init('engine'),engine.preloadFile('game.pck?v=3','game.pck')]);
   await engine.start();
  }catch(error){
