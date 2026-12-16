@@ -38,6 +38,13 @@ const assert = require('node:assert/strict');
    await page.locator('#fileTools button').filter({hasText:'保存'}).click();
    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('保存'),null,{timeout:25000});
    console.log(name,'save verified');
+   await page.waitForTimeout(4000);
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.locator('#start').click();
+   await page.locator('#workshop').waitFor({state:'visible',timeout:120000});
+   await page.locator('#fileTools button').filter({hasText:'读档'}).click();
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('载入'),null,{timeout:30000});
+   console.log(name,'reload',await page.locator('#status').innerText());
    assert.equal(errors.length,0,errors.join('\n'));
   } catch(e) {failed=true;console.log(name,'FAIL',String(e),'errors',errors, 'status',await page.locator('body').innerText().then(t=>t.slice(0,1200)).catch(()=>''));await page.screenshot({path:'web-check-'+name+'.png'}).catch(()=>{})}
   await page.close();
