@@ -54,3 +54,5 @@ const assert = require('node:assert/strict');
  await browser.close();
  if(failed) process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Checks the published Pages branch as well as the source build.
