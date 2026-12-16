@@ -20,9 +20,19 @@ const assert = require('node:assert/strict');
    if(await pack.count() && await pack.isEnabled()) {await pack.click();await page.waitForTimeout(2500)}
    if(name==='mobile') await page.locator('#mobileTabs [data-page="work"]').click();
    console.log(name,'work', (await page.locator('#work').innerText()).slice(0,1200));
+   console.log(name,'after pack', 'status=',await page.locator('#status').innerText(),'actions=',await page.locator('#actions').innerText(),'camera=',await page.locator('#cameraTools').innerText(),'work buttons=',JSON.stringify(await page.locator('#work button').allTextContents()));
+   await page.locator('#work button').filter({hasText:/主板.*24/}).first().click({timeout:15000});
+   await page.waitForTimeout(1000);
+   console.log(name,'after cable',await page.locator('#work').innerText());
    await page.screenshot({path:'web-check-'+name+'.png'});
    if(name==='mobile') await page.locator('#mobileTabs [data-page="view"]').click();
    console.log(name,'camera',await page.locator('#cameraTools').innerText());
+   await page.locator('#cameraTools button').filter({hasText:'背部理线'}).click({timeout:15000});
+   await page.waitForTimeout(1000);
+   console.log(name,'rear',await page.locator('#viewTitle').innerText());
+   await page.locator('#fileTools button').filter({hasText:'保存'}).click({timeout:15000});
+   await page.waitForTimeout(1500);
+   console.log(name,'save',await page.locator('#status').innerText());
    assert.equal(errors.length,0,errors.join('\n'));
   } catch(e) {failed=true;console.log(name,'FAIL',String(e),'errors',errors, 'status',await page.locator('body').innerText().then(t=>t.slice(0,1200)).catch(()=>''));await page.screenshot({path:'web-check-'+name+'.png'}).catch(()=>{})}
   await page.close();
