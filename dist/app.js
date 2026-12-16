@@ -108,7 +108,7 @@ $('start').onclick=async()=>{
   if(!window.WebAssembly||!window.DecompressionStream)throw Error('浏览器版本过旧，请更新浏览器后重试。');
   await new Promise((resolve,reject)=>{
    const script=document.createElement('script');
-   script.src='engine.js';
+   script.src='engine.js?v=5';
    script.onload=resolve;
    script.onerror=()=>reject(Error('引擎脚本下载失败，请检查网络后重试。'));
    document.head.append(script);
