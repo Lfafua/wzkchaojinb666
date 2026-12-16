@@ -1,0 +1,32 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+ const browser = await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ let failed = false;
+ for (const [name,opts] of [['desktop',{viewport:{width:1280,height:780}}],['mobile',{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}]]) {
+  const page = await browser.newPage(opts);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  page.on('console',m=>{if(m.type()==='error') console.log(name,'console:',m.text().slice(0,600))});
+  page.on('requestfailed',r=>console.log(name,'request failed',r.url(),r.failure()?.errorText));
+  try {
+   await page.goto('https://lfafua.github.io/wzkchaojinb666/?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
+   await page.locator('#start').click();
+   await page.locator('#workshop').waitFor({state:'visible',timeout:120000});
+   console.log(name,'loaded',await page.locator('#modeName').innerText());
+   if(name==='mobile') await page.locator('[data-page="shelf"]').first().click();
+   console.log(name,'pack',await page.locator('#pack').innerText());
+   const pack=page.locator('#pack button').first();
+   if(await pack.count() && await pack.isEnabled()) {await pack.click();await page.waitForTimeout(2500)}
+   if(name==='mobile') await page.locator('#mobileTabs [data-page="work"]').click();
+   console.log(name,'work', (await page.locator('#work').innerText()).slice(0,1200));
+   await page.screenshot({path:'web-check-'+name+'.png'});
+   if(name==='mobile') await page.locator('#mobileTabs [data-page="view"]').click();
+   console.log(name,'camera',await page.locator('#cameraTools').innerText());
+   assert.equal(errors.length,0,errors.join('\n'));
+  } catch(e) {failed=true;console.log(name,'FAIL',String(e),'errors',errors, 'status',await page.locator('body').innerText().then(t=>t.slice(0,1200)).catch(()=>''));await page.screenshot({path:'web-check-'+name+'.png'}).catch(()=>{})}
+  await page.close();
+ }
+ await browser.close();
+ if(failed) process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1});
